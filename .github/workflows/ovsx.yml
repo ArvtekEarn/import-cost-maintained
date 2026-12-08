@@ -1,0 +1,30 @@
+name: Publish to Open VSX
+# Manual (or on a change to this file): creates the arvtekearn namespace if needed and publishes the .vsix
+# of the latest release. Skips quietly while the OVSX_PAT secret or a release is missing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ovsx.yml']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check token and release
+        id: t
+        run: |
+          if [ -n "$OVSX_PAT" ] && gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo ok=true >> "$GITHUB_OUTPUT"; else echo "OVSX_PAT or release missing: skipping"; fi
+      - name: Download latest release .vsix
+        if: steps.t.outputs.ok == 'true'
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.vsix' --output ext.vsix
+      - name: Create namespace (ok if it exists)
+        if: steps.t.outputs.ok == 'true'
+        run: npx --yes ovsx create-namespace arvtekearn -p "$OVSX_PAT" || true
+      - name: Publish
+        if: steps.t.outputs.ok == 'true'
+        run: npx --yes ovsx publish ext.vsix -p "$OVSX_PAT"

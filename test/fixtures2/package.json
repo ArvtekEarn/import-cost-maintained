@@ -1,0 +1,12 @@
+{
+  "name": "fixtures2",
+  "version": "1.0.0",
+  "dependencies": {
+    "exports-only": "1.0.0",
+    "with-css": "1.0.0",
+    "chai": "1.0.0"
+  },
+  "devDependencies": {
+    "with-css": "1.0.0"
+  }
+}

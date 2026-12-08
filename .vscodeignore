@@ -1,0 +1,10 @@
+src/**
+test/**
+e2e/**
+scripts/**
+.github/**
+tsconfig.json
+*.vsix
+.vscode-test/**
+node_modules/esbuild-wasm/esm/**
+node_modules/esbuild-wasm/lib/browser*

@@ -1,0 +1,85 @@
+{
+  "name": "import-cost-maintained",
+  "displayName": "Import Cost (Maintained)",
+  "description": "Size of every import/require inline (minified, gzip or brotli), now with esbuild: fast, pnpm-ready, relative imports, package.json sizes and a breakdown on hover. Maintained fork of Import Cost.",
+  "version": "1.0.0",
+  "publisher": "arvtekearn",
+  "license": "MIT",
+  "icon": "images/import-cost-logo.png",
+  "galleryBanner": { "color": "#1C78C0", "theme": "dark" },
+  "repository": { "type": "git", "url": "https://github.com/ArvtekEarn/import-cost-maintained" },
+  "bugs": { "url": "https://github.com/ArvtekEarn/import-cost-maintained/issues" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Other", "Visualization"],
+  "keywords": ["import", "require", "size", "bundle size", "import cost", "esbuild", "pnpm", "gzip", "brotli", "bundlephobia"],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:vue",
+    "onLanguage:svelte",
+    "onLanguage:json",
+    "workspaceContains:**/package.json"
+  ],
+  "capabilities": { "untrustedWorkspaces": { "supported": false, "description": "Bundling runs package code resolution in your workspace." } },
+  "contributes": {
+    "configuration": {
+      "type": "object",
+      "title": "Import Cost (Maintained)",
+      "properties": {
+        "importCost.bundleSizeColoring": { "type": "string", "default": "minified", "enum": ["minified", "compressed"], "description": "Which bundle size to use for selecting the color" },
+        "importCost.smallPackageSize": { "type": "number", "default": 50, "description": "Upper size limit, in KB, that will count a package as a small package" },
+        "importCost.mediumPackageSize": { "type": "number", "default": 100, "description": "Upper size limit, in KB, that will count a package as a medium package" },
+        "importCost.smallPackageDarkColor": { "type": "string", "default": "#7cc36e", "description": "Decoration color for small packages in dark theme" },
+        "importCost.mediumPackageDarkColor": { "type": "string", "default": "#7cc36e", "description": "Decoration color for medium packages in dark theme" },
+        "importCost.largePackageDarkColor": { "type": "string", "default": "#d44e40", "description": "Decoration color for large packages in dark theme" },
+        "importCost.smallPackageLightColor": { "type": "string", "default": "#7cc36e", "description": "Decoration color for small packages in light theme" },
+        "importCost.mediumPackageLightColor": { "type": "string", "default": "#7cc36e", "description": "Decoration color for medium packages in light theme" },
+        "importCost.largePackageLightColor": { "type": "string", "default": "#d44e40", "description": "Decoration color for large packages in light theme" },
+        "importCost.margin": { "type": "number", "default": 1, "description": "Decoration margin from end of line" },
+        "importCost.fontStyle": { "type": "string", "default": "normal", "enum": ["normal", "italic", "oblique"], "description": "Decoration font style" },
+        "importCost.typescriptExtensions": { "type": "array", "default": ["\\.tsx?$", "\\.mts$", "\\.cts$"], "description": "File extensions to be parsed by the Typescript parser" },
+        "importCost.javascriptExtensions": { "type": "array", "default": ["\\.jsx?$", "\\.mjs$", "\\.cjs$"], "description": "File extensions to be parsed by the Javascript parser" },
+        "importCost.vueExtensions": { "type": "array", "default": ["\\.vue$"], "description": "File extensions to be parsed by the Vue parser" },
+        "importCost.svelteExtensions": { "type": "array", "default": ["\\.svelte$"], "description": "File extensions to be parsed by the Svelte parser" },
+        "importCost.bundleSizeDecoration": { "type": "string", "default": "both", "enum": ["both", "minified", "compressed"], "description": "Which bundle size to display" },
+        "importCost.compression": { "type": "string", "default": "gzip", "enum": ["gzip", "brotli"], "description": "Compression used for the compressed size (brotli is what most CDNs serve)" },
+        "importCost.includeRelativeImports": { "type": "boolean", "default": false, "description": "Also show the size of relative imports (./utils), bundled with their own dependencies" },
+        "importCost.packageJson": { "type": "boolean", "default": true, "description": "Show the size of each dependency in package.json" },
+        "importCost.hover": { "type": "boolean", "default": true, "description": "Show a breakdown (biggest packages inside the bundle) when hovering an import" },
+        "importCost.showCalculatingDecoration": { "type": "boolean", "default": true, "description": "Display the 'calculating' decoration when starting to calculate the size" },
+        "importCost.debug": { "type": "boolean", "default": false, "description": "Enable debug logging" },
+        "importCost.timeout": { "type": "number", "default": 20000, "description": "Size calculation timeout in milliseconds" }
+      }
+    },
+    "commands": [
+      { "command": "importCostMaintained.toggle", "title": "Import Cost: Toggle" },
+      { "command": "importCostMaintained.clearCache", "title": "Import Cost: Clear Size Cache" }
+    ]
+  },
+  "scripts": {
+    "bundle": "node scripts/build.js",
+    "lint": "tsc --noEmit -p .",
+    "test": "node scripts/build.js && mocha -t 20000 test/mocha-setup.js test/**/*.spec.js",
+    "e2e": "node e2e/run.js",
+    "package": "node scripts/build.js && vsce package -o import-cost-maintained.vsix"
+  },
+  "dependencies": {
+    "esbuild-wasm": "0.28.2"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.28.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.75.0",
+    "@vscode/test-electron": "^2.4.0",
+    "@vscode/vsce": "^3.2.0",
+    "chai": "^4.4.1",
+    "chai-as-promised": "^7.1.2",
+    "esbuild": "0.28.2",
+    "mocha": "^10.7.0",
+    "typescript": "^5.6.0"
+  }
+}
