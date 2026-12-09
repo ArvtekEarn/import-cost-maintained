@@ -4,6 +4,8 @@ See the size of every `import` and `require` right in the editor: minified, and 
 A maintained fork of [Import Cost](https://github.com/wix/import-cost) (wix, MIT), whose last release was in 2022,
 rebuilt on **esbuild**.
 
+**Docs and migration guide:** https://arvtekearn.github.io/import-cost-maintained/ (moving from the original, settings, fixes, FAQ).
+
 ```js
 import { debounce } from 'lodash-es';   2.9k (gzipped: 1.4k)
 import dayjs from 'dayjs';              7.8k (gzipped: 3.4k)
