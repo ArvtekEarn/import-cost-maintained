@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Import Cost not working: shows nothing or stuck on Calculating... (VS Code)</title>
+<meta name="description" content="Import Cost shows no sizes, or &#x27;Calculating...&#x27; then nothing? Why the original fails on modern packages (exports maps, ESM-only, pnpm), what to check, and the maintained fork rebuilt on esbuild.">
+<link rel="canonical" href="https://arvtekearn.github.io/import-cost-maintained/not-showing-calculating/">
+<meta property="og:type" content="article"><meta property="og:title" content="Import Cost not working: shows nothing or stuck on Calculating... (VS Code)">
+<meta property="og:description" content="Import Cost shows no sizes, or &#x27;Calculating...&#x27; then nothing? Why the original fails on modern packages (exports maps, ESM-only, pnpm), what to check, and the maintained fork rebuilt on esbuild."><meta property="og:url" content="https://arvtekearn.github.io/import-cost-maintained/not-showing-calculating/">
+<style>
+:root{--fg:#1d2330;--mut:#5b6475;--acc:#1e5aa8;--bg:#fff;--code:#f4f5f8;--bd:#e3e6ec}
+@media (prefers-color-scheme:dark){:root{--fg:#e6e8ee;--mut:#9aa3b5;--acc:#6ea8ff;--bg:#12151c;--code:#1c212b;--bd:#2a303c}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 20px}
+header{padding-top:18px;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+header a.brand{font-weight:700;color:var(--fg);text-decoration:none}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;white-space:nowrap;display:inline-block}
+a{color:var(--acc)}h1{font-size:1.9em;line-height:1.25;margin:.8em 0 .4em}h2{margin-top:1.6em}
+pre,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto}code{background:var(--code);padding:1px 4px;border-radius:4px}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+.lead{font-size:1.1em;color:var(--mut)}.help{border-left:4px solid var(--acc);padding:6px 12px;background:var(--code);border-radius:4px}
+.cta a{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none}
+blockquote{margin:0;padding:4px 14px;border-left:4px solid var(--bd);color:var(--mut)}
+footer{font-size:13px;color:var(--mut);border-top:1px solid var(--bd);margin-top:40px;padding-top:12px;padding-bottom:30px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Import Cost not working: shows nothing or stuck on Calculating... (VS Code)", "description": "Import Cost shows no sizes, or 'Calculating...' then nothing? Why the original fails on modern packages (exports maps, ESM-only, pnpm), what to check, and the maintained fork rebuilt on esbuild.", "url": "https://arvtekearn.github.io/import-cost-maintained/not-showing-calculating/", "dateModified": "2026-12-09"}</script>
+</head><body>
+<header><a class="brand" href="https://arvtekearn.github.io/import-cost-maintained/">Import Cost (Maintained)</a><nav><a href="https://arvtekearn.github.io/import-cost-maintained/">Home</a><a href="https://arvtekearn.github.io/import-cost-maintained/import-cost-alternative/">Why a fork</a><a href="https://arvtekearn.github.io/import-cost-maintained/not-showing-calculating/">Shows nothing?</a><a href="https://arvtekearn.github.io/import-cost-maintained/high-cpu/">High CPU</a><a href="https://arvtekearn.github.io/import-cost-maintained/pnpm/">pnpm</a><a href="https://arvtekearn.github.io/import-cost-maintained/relative-imports/">Relative imports</a><a href="https://arvtekearn.github.io/import-cost-maintained/package-json-sizes/">package.json</a><a href="https://arvtekearn.github.io/import-cost-maintained/vue-svelte/">Vue &amp; Svelte</a><a href="https://arvtekearn.github.io/import-cost-maintained/accurate-sizes-brotli/">Accurate sizes</a><a href="https://arvtekearn.github.io/import-cost-maintained/settings-migration/">Migration</a><a href="https://arvtekearn.github.io/import-cost-maintained/faq/">FAQ</a></nav></header>
+<main>
+
+<h1>&ldquo;Import Cost shows nothing&rdquo; / stuck on &ldquo;Calculating...&rdquo;</h1>
+<blockquote>&ldquo;Import cost show nothing&rdquo; (<a href="https://github.com/wix/import-cost/issues/99">#99</a>, 29 👍) &middot; &ldquo;Plugin is not doing/showing
+anything&rdquo; (<a href="https://github.com/wix/import-cost/issues/14">#14</a>) &middot; &ldquo;Stuck at 'Calculating...'&rdquo; (<a href="https://github.com/wix/import-cost/issues/28">#28</a>) &middot; &ldquo;There is a string
+'Calculating...' for a few seconds, but then it disappears&rdquo; (<a href="https://github.com/wix/import-cost/issues/291">#291</a>)</blockquote>
+<h2>Why it happens with the original</h2>
+<ul>
+<li>Its webpack build can't resolve many packages published since 2021: <code>exports</code>-only packages,
+<code>"type": "module"</code>, subpath exports (<code>pkg/sub</code>). The build fails and the size silently disappears.</li>
+<li>pnpm's symlinked <code>node_modules</code> (<a href="https://github.com/wix/import-cost/issues/259">#259</a>).</li>
+<li>Large packages hit the timeout while all CPU cores are busy with other imports.</li>
+</ul>
+<h2>What the fork does</h2>
+<p>Each import is bundled alone with esbuild, which resolves <code>exports</code> maps, ESM-only packages, subpath
+exports and symlinks the way current bundlers do. Builds run in one separate process, so a big package doesn't block
+the others. Sizes are cached per package version.</p>
+<h2>Still nothing?</h2>
+<ol>
+<li>The package must be installed: run <code>npm install</code> / <code>pnpm install</code> first.</li>
+<li>Only one Import Cost should be enabled: disable the original.</li>
+<li>Run <strong>Import Cost: Clear Size Cache</strong> after upgrading a package.</li>
+<li>Set <code>"importCost.debug": true</code> and look at the <em>Import Cost</em> output channel: it says why an
+import failed. Paste that in a <a href="https://github.com/ArvtekEarn/import-cost-maintained/issues/new">GitHub issue</a>.</li>
+<li>Yarn Plug'n'Play (no <code>node_modules</code>) is not supported yet (<a href="https://github.com/wix/import-cost/issues/238">#238</a>).</li>
+</ol>
+
+<h2>Install</h2>
+<ul>
+<li><strong>VS Code</strong>: <a href="https://marketplace.visualstudio.com/items?itemName=arvtekearn.import-cost-maintained">Visual Studio Marketplace</a>, or Quick Open
+(<code>Ctrl+P</code> / <code>Cmd+P</code>) and paste <code>ext install arvtekearn.import-cost-maintained</code>.</li>
+<li><strong>Cursor, VSCodium, Windsurf, Gitpod, Eclipse Theia</strong>: <a href="https://open-vsx.org/extension/arvtekearn/import-cost-maintained">Open VSX</a>
+(search &ldquo;Import Cost (Maintained)&rdquo; in the Extensions view).</li>
+<li>Command line: <code>code --install-extension arvtekearn.import-cost-maintained</code></li>
+</ul>
+<p>Then disable the original <strong>Import Cost</strong> (<code>wix.vscode-import-cost</code>) so the two don't
+both act on the same keystroke. The fork offers to show it to you once. Your settings carry over:
+<a href="https://arvtekearn.github.io/import-cost-maintained/settings-migration/">migration details</a>.</p>
+
+
+<p class="help"><strong>Something not working?</strong> Open an issue on <a href="https://github.com/ArvtekEarn/import-cost-maintained/issues/new">GitHub</a> with a code sample and your settings: it gets read and answered.</p>
+</main>
+<footer>MIT. Fork of Import Cost &copy; 2017 Wix.com. Not affiliated with Microsoft or the original authors. Updated 2026-12-09.
+<a href="https://github.com/ArvtekEarn/import-cost-maintained">Source</a> &middot; <a href="https://marketplace.visualstudio.com/items?itemName=arvtekearn.import-cost-maintained">Marketplace</a> &middot; <a href="https://open-vsx.org/extension/arvtekearn/import-cost-maintained">Open VSX</a>
+&middot; Other maintained forks: <a href="https://arvtekearn.github.io/doxygen-comments-maintained/">Doxygen Comment Generator (Maintained)</a> &middot; <a href="https://arvtekearn.github.io/autodocstring-maintained/">autoDocstring (Maintained)</a></footer>
+</body></html>
