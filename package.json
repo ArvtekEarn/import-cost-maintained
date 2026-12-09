@@ -2,7 +2,7 @@
   "name": "import-cost-maintained",
   "displayName": "Import Cost (Maintained)",
   "description": "Size of every import/require inline (minified, gzip or brotli), now with esbuild: fast, pnpm-ready, relative imports, package.json sizes and a breakdown on hover. Maintained fork of Import Cost.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "arvtekearn",
   "license": "MIT",
   "icon": "images/import-cost-logo.png",

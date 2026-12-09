@@ -45,11 +45,32 @@ describe('maintained fork', () => {
       const p = byName(r, 'with-css');
       expect(p.size).to.be.greaterThan(2000);
     });
-    it('gives gzip and brotli sizes', async () => {
+    it('gzip by default: brotli is not computed (1.0.1, main-process CPU)', async () => {
+      const before = { ...core.compressionStats };
       const r = await run(F('src', 'modern.js'), Lang.JAVASCRIPT);
       const p = byName(r, 'with-css');
       expect(p.gzip).to.be.within(1, p.size);
+      expect(p.brotli).to.equal(undefined);
+      expect(core.compressionStats.brotli).to.equal(before.brotli);
+      expect(core.compressionStats.gzip).to.be.greaterThan(before.gzip);
+      expect(hoverMarkdown(p)).to.not.contain('brotli');
+    });
+    it('compression: brotli computes brotli only, and the cache adds it to a gzip entry', async () => {
+      await run(F('src', 'modern.js'), Lang.JAVASCRIPT);
+      const before = { ...core.compressionStats };
+      const r = await run(F('src', 'modern.js'), Lang.JAVASCRIPT, { compression: 'brotli' });
+      const p = byName(r, 'with-css');
       expect(p.brotli).to.be.within(1, p.size);
+      expect(p.gzip).to.be.within(1, p.size); // kept from the cached gzip entry
+      expect(core.compressionStats.brotli).to.be.greaterThan(before.brotli);
+      expect(core.compressionStats.gzip).to.equal(before.gzip);
+      // now cached with both: no compression at all on the next run, in either mode
+      const mid = { ...core.compressionStats };
+      const again = byName(await run(F('src', 'modern.js'), Lang.JAVASCRIPT, { compression: 'brotli' }), 'with-css');
+      const gz = byName(await run(F('src', 'modern.js'), Lang.JAVASCRIPT), 'with-css');
+      expect(again.cached).to.equal(true);
+      expect(gz.cached).to.equal(true);
+      expect(core.compressionStats).to.deep.equal(mid);
     });
     it('not installed packages are skipped, not errors', async () => {
       const r = await run(F('src', 'modern.js'), Lang.JAVASCRIPT);

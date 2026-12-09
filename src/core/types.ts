@@ -22,4 +22,6 @@ export interface Config {
   maxCallTime?: number;
   concurrent?: boolean;
   includeRelative?: boolean;
+  /** compressed size to compute: gzip (default) or brotli. Only that one is computed. */
+  compression?: 'gzip' | 'brotli';
 }

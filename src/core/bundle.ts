@@ -1,5 +1,6 @@
 import * as path from 'path';
-import { gzipSync, brotliCompressSync, constants as zc } from 'zlib';
+import { gzip as gzipCb, brotliCompress as brotliCb, constants as zc } from 'zlib';
+import { promisify } from 'util';
 import { builtinModules } from 'module';
 import { PackageInfo } from './types';
 import { getPackageJson, getPackageName, isRelative } from './resolve';
@@ -77,12 +78,28 @@ export function partsFromMetafile(metafile: any, limit = 8): { name: string; byt
 
 export interface SizeResult {
   size: number;
-  gzip: number;
-  brotli: number;
+  gzip?: number;
+  brotli?: number;
   parts: { name: string; bytes: number }[];
 }
 
-export async function calcSize(pkg: PackageInfo, maxCallTime = Infinity): Promise<SizeResult> {
+export type Compression = 'gzip' | 'brotli';
+
+// Async zlib runs in libuv's thread pool, so compression never blocks the extension host's event loop.
+const gzipAsync = promisify(gzipCb);
+const brotliAsync = promisify(brotliCb);
+/** Counts compressions actually run (tests check brotli is not computed when not configured). */
+export const compressionStats = { gzip: 0, brotli: 0 };
+
+export function compressedSize(buf: Buffer, c: Compression): Promise<number> {
+  compressionStats[c]++;
+  return c === 'brotli'
+    ? brotliAsync(buf, { params: { [zc.BROTLI_PARAM_QUALITY]: 11, [zc.BROTLI_PARAM_SIZE_HINT]: buf.length } }).then((b) => b.length)
+    : gzipAsync(buf, { level: 9 }).then((b) => b.length);
+}
+
+/** Bundles the import and computes its minified size plus only the compressed sizes asked for (default gzip). */
+export async function calcSize(pkg: PackageInfo, maxCallTime = Infinity, compressions: Compression[] = ['gzip']): Promise<SizeResult> {
   const resolveDir = path.dirname(path.resolve(pkg.fileName));
   const build = esbuild().build({
     stdin: { contents: pkg.string, resolveDir, sourcefile: '<stdin>.js', loader: 'js' },
@@ -112,16 +129,13 @@ export async function calcSize(pkg: PackageInfo, maxCallTime = Infinity): Promis
       ]).finally(() => timer && clearTimeout(timer))
     : build);
   const files = (result.outputFiles || []).filter((f: any) => /\.(js|css)$/.test(f.path));
-  let size = 0;
-  let gzip = 0;
-  let brotli = 0;
-  for (const f of files) {
-    const buf = Buffer.from(f.contents);
-    size += buf.length;
-    gzip += gzipSync(buf, { level: 9 }).length;
-    brotli += brotliCompressSync(buf, { params: { [zc.BROTLI_PARAM_QUALITY]: 11, [zc.BROTLI_PARAM_SIZE_HINT]: buf.length } }).length;
+  const bufs = files.map((f: any) => Buffer.from(f.contents));
+  const out: SizeResult = { size: bufs.reduce((n: number, b: Buffer) => n + b.length, 0), parts: partsFromMetafile(result.metafile) };
+  for (const c of [...new Set(compressions)]) {
+    const sizes = await Promise.all(bufs.map((b: Buffer) => compressedSize(b, c)));
+    out[c] = sizes.reduce((n, x) => n + x, 0);
   }
-  return { size, gzip, brotli, parts: partsFromMetafile(result.metafile) };
+  return out;
 }
 
 export { isRelative };

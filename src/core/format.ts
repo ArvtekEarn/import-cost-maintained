@@ -47,7 +47,10 @@ export function hoverMarkdown(p: { name: string; version?: string; relative?: bo
     const msg = p.error ? String(p.error.message || p.error).split('\n')[0] : 'empty bundle';
     return `**Import Cost** ${title}: could not size it (${msg}).`;
   }
-  const lines = [`**Import Cost** ${title}`, '', `minified **${formatSize(p.size)}** · gzip **${formatSize(p.gzip || 0)}** · brotli **${formatSize(p.brotli || 0)}**`];
+  const sizes = [`minified **${formatSize(p.size)}**`];
+  if (typeof p.gzip === 'number') sizes.push(`gzip **${formatSize(p.gzip)}**`);
+  if (typeof p.brotli === 'number') sizes.push(`brotli **${formatSize(p.brotli)}**`);
+  const lines = [`**Import Cost** ${title}`, '', sizes.join(' · ')];
   const parts = (p.parts || []).filter((x) => x.bytes > 0);
   if (parts.length > 1 || (parts.length === 1 && parts[0].name !== (p.version || '').replace(/@[^@]*$/, ''))) {
     lines.push('', 'Biggest parts (minified):', '');

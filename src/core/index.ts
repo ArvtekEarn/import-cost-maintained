@@ -5,7 +5,7 @@ import { getPackageJsonDependencies } from './packageJson';
 import { Lang, LangId } from './langs';
 import { Config, PackageInfo } from './types';
 import { getPackageVersion, isRelative, resolveRelative } from './resolve';
-import { calcSize, stopBundler, TimeoutError } from './bundle';
+import { calcSize, stopBundler, TimeoutError, compressionStats } from './bundle';
 import { debouncePromise, DebounceError } from './debounce';
 import { readSizeCache, saveSizeCache, clearSizeCache, cacheFileName, setCacheFile, getCache } from './cache';
 
@@ -34,18 +34,22 @@ function limit<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function getSize(pkg: PackageInfo, config: Config): Promise<PackageInfo> {
   const key = `${pkg.string}#${pkg.version}`;
+  const compression = config.compression === 'brotli' ? 'brotli' : 'gzip';
   const cache = pkg.relative ? undefined : readSizeCache();
-  if (cache && cache[key] && !(cache[key] instanceof Promise)) {
-    return { ...pkg, ...cache[key], cached: true };
+  const hit = cache && cache[key] && !(cache[key] instanceof Promise) ? cache[key] : undefined;
+  // a cached entry is reused when it has the compressed size asked for (switching to brotli computes it once)
+  if (hit && typeof hit[compression] === 'number') {
+    return { ...pkg, ...hit, cached: true };
   }
   try {
     const debKey = `${pkg.fileName}#${pkg.line}`;
     const result = await debouncePromise<any>(debKey, (resolve, reject) => {
-      limit(() => calcSize(pkg, config.maxCallTime ?? Infinity)).then(resolve, reject);
+      limit(() => calcSize(pkg, config.maxCallTime ?? Infinity, [compression])).then(resolve, reject);
     });
     if (cache) {
-      getCache()[key] = result;
+      getCache()[key] = { ...(hit || {}), ...result };
       saveSizeCache();
+      return { ...pkg, ...getCache()[key], cached: false };
     }
     return { ...pkg, ...result, cached: false };
   } catch (e: any) {
@@ -124,5 +128,6 @@ export function cleanup(): Promise<void> {
 
 export { formatSize, decorationText, hoverMarkdown, compressedOf } from './format';
 export { getPackageJsonDependencies };
+export { compressionStats };
 export { Lang, clearSizeCache, cacheFileName, setCacheFile, DebounceError, TimeoutError, getPackages };
 export type { PackageInfo, Config, LangId };

@@ -89,6 +89,7 @@ function processDoc(doc: vscode.TextDocument | undefined) {
   const emitter = importCost(fileName, doc.getText(), lang, {
     maxCallTime: c.get<number>('timeout') ?? 20000,
     includeRelative: c.get<boolean>('includeRelativeImports', false),
+    compression: c.get<string>('compression') === 'brotli' ? 'brotli' : 'gzip',
   });
   emitters.set(fileName, emitter);
   emitter.on('log', (s: string) => log(s));
@@ -108,7 +109,7 @@ function processDoc(doc: vscode.TextDocument | undefined) {
   });
   emitter.on('calculated', (p: PackageInfo) => {
     if (p.error) log(`could not size ${p.name}: ${p.error.message || p.error}`);
-    else log(`${p.name}: ${p.size} min, ${p.gzip} gzip${p.cached ? ' (cache)' : ''}`);
+    else log(`${p.name}: ${p.size} min, ${p.gzip ?? '-'} gzip, ${p.brotli ?? '-'} brotli${p.cached ? ' (cache)' : ''}`);
     const map = results.get(fileName);
     if (map) map.set(p.line, p);
     flush(fileName);
