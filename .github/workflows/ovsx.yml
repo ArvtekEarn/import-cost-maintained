@@ -2,6 +2,7 @@ name: Publish to Open VSX
 # Publishes the .vsix of the latest release to Open VSX (namespace arvtekearn, verified).
 # Runs by hand, on a change to this file, and hourly: it skips quietly while the OVSX_PAT secret or a release is
 # missing, or when that version is already on Open VSX. So it publishes by itself as soon as OVSX_PAT is added.
+# 9 Dec 2026: OVSX_PAT org secret added.
 on:
   workflow_dispatch:
   schedule:
