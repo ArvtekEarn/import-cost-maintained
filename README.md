@@ -51,3 +51,7 @@ Settings are the same.
 ## Licence
 
 MIT. Original work © 2017 Wix.com; changes © 2026 ArvtekEarn.
+
+---
+
+Built with AI coding agents; every release is reviewed and approved by the maintainer.
