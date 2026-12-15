@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-15)
+
+- The Sponsor link (VS Code Extensions view, Marketplace, Open VSX) and the README point to a pay-what-you-want support page: https://arvtek.gumroad.com/l/support. No code change.
+
 ## 1.0.1
 
 - **No more stalls in the editor on big packages**: only the compressed size you show is computed (gzip by default,

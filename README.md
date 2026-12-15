@@ -48,6 +48,10 @@ share a dependency are each counted with it. The result is cached per package ve
 Install this one, then disable **Import Cost** (wix) so sizes don't show twice: you will be offered to once.
 Settings are the same.
 
+## Support
+
+Free and open source, and it stays free. If it saves you time, you can [chip in what you like](https://arvtek.gumroad.com/l/support) (pay what you want): it pays for the fixes and for testing each new VS Code release.
+
 ## Licence
 
 MIT. Original work © 2017 Wix.com; changes © 2026 ArvtekEarn.
